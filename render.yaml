@@ -2,7 +2,7 @@ services:
   - type: web
     name: globeniq-web
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm install && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
@@ -15,15 +15,4 @@ services:
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
         sync: false
-  - type: cron
-    name: globeniq-news-collector
-    runtime: docker
-    plan: starter
-    schedule: "*/15 * * * *"
-    dockerfilePath: ./worker/Dockerfile
-    dockerCommand: python collect_news.py
-    envVars:
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
+  

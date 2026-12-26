@@ -1,4 +1,5 @@
 
+
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -12,8 +13,11 @@ export async function GET(request: NextRequest) {
       ? requestedNext
       : '/';
 
+  const type = request.nextUrl.searchParams.get('type');
+  const isRecovery = type === 'recovery';
+
   const destination = request.nextUrl.clone();
-  destination.pathname = nextPath;
+  destination.pathname = isRecovery ? '/reset-password' : nextPath;
   destination.search = '';
 
   if (!url || !key) {
@@ -29,7 +33,13 @@ export async function GET(request: NextRequest) {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+      setAll(
+        cookiesToSet: {
+          name: string;
+          value: string;
+          options: CookieOptions;
+        }[]
+      ) {
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);
         });
@@ -39,17 +49,16 @@ export async function GET(request: NextRequest) {
 
   const code = request.nextUrl.searchParams.get('code');
   const tokenHash = request.nextUrl.searchParams.get('token_hash');
-  const type = request.nextUrl.searchParams.get('type');
 
   let error = null;
 
   if (code) {
     const result = await supabase.auth.exchangeCodeForSession(code);
     error = result.error;
-  } else if (tokenHash && type === 'invite') {
+  } else if (tokenHash && (type === 'invite' || type === 'recovery')) {
     const result = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
-      type: 'invite',
+      type,
     });
     error = result.error;
   } else {

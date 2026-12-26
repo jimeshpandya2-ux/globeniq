@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -10,21 +11,26 @@ export default function LoginPage() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const getSupabase = () => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    if (!url || !key) return null;
+    return createClient(url, key);
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setMessage('');
 
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const supabase = getSupabase();
 
-    if (!url || !key) {
+    if (!supabase) {
       setMessage('Login configuration is missing.');
       setLoading(false);
       return;
     }
-
-    const supabase = createClient(url, key);
 
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -40,10 +46,41 @@ export default function LoginPage() {
     setLoading(false);
   };
 
+  const handleForgotPassword = async () => {
+    if (!email) {
+      setMessage('Please enter your email address first.');
+      return;
+    }
+
+    setLoading(true);
+    setMessage('');
+
+    const supabase = getSupabase();
+
+    if (!supabase) {
+      setMessage('Login configuration is missing.');
+      setLoading(false);
+      return;
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+    });
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setMessage('Password recovery email sent. Please check your inbox.');
+    }
+
+    setLoading(false);
+  };
+
   return (
     <main style={{ maxWidth: 420, margin: '80px auto', padding: 24 }}>
       <h1>GLOBENIQ</h1>
       <h2>Administrator Login</h2>
+
       <form onSubmit={handleLogin}>
         <label>Email address</label>
         <input
@@ -53,6 +90,7 @@ export default function LoginPage() {
           required
           style={{ display: 'block', width: '100%', padding: 12, margin: '8px 0 20px' }}
         />
+
         <label>Password</label>
         <input
           type="password"
@@ -61,10 +99,18 @@ export default function LoginPage() {
           required
           style={{ display: 'block', width: '100%', padding: 12, margin: '8px 0 20px' }}
         />
+
         <button type="submit" disabled={loading} style={{ padding: 12, width: '100%' }}>
-          {loading ? 'Signing in...' : 'Sign in'}
+          {loading ? 'Please wait...' : 'Sign in'}
         </button>
       </form>
+
+      <p>
+        <button type="button" onClick={handleForgotPassword} disabled={loading}>
+          Forgot Password?
+        </button>
+      </p>
+
       {message && <p>{message}</p>}
     </main>
   );
